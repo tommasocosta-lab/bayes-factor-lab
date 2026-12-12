@@ -109,4 +109,6 @@ $('run').onclick = () => {
   worker.postMessage({config:c});
 };
 $('cancel').onclick=()=>{if(worker){worker.terminate();worker=null}$('run').disabled=false;$('cancel').disabled=true;$('status').textContent='Calcolo interrotto.';$('progress').style.display='none'};$('export').onclick=()=>{if(!last)return;let rows=['replicate,delta_generativo,N_finale,esito,log10_BF10',...last.rows.map(r=>[r.replicate,r.delta,r.finalN,r.outcome,r.log10BF].join(','))];download('bfda_simulazioni.csv',rows.join('\n'),'text/csv')};$('exportConfig').onclick=()=>{if(last)download('bfda_configurazione.json',JSON.stringify(last.config,null,2),'application/json')};
+
+{const q=new URLSearchParams(location.hash.slice(1));if(q.get('example')==='1'){for(const id of ['test','design','scenario','delta','spread','prior','maxN','minN','every','upper','lower','reps','seed'])if(q.has(id))$(id).value=q.get(id);for(const id of ['test','design','scenario'])$(id).dispatchEvent(new Event('change'));$('run').click();}}
 </script></body></html>
