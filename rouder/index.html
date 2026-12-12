@@ -135,4 +135,6 @@ for(const id of ['t','n1','n2','r']){
  });
 }
 $('modelprior').addEventListener('input',modelUpdate);$('modelslider').addEventListener('input',()=>{$('modelprior').value=$('modelslider').value;modelUpdate();});$('kind').addEventListener('change',()=>{const two=$('kind').value==='two';$('n2field').style.display=two?'block':'none';$('n1label').textContent=two?'Numerosità primo gruppo n₁':'Numerosità n (o coppie complete)';calculate();});$('calc').addEventListener('click',calculate);window.addEventListener('resize',()=>{try{calculate()}catch(e){}});calculate();
+
+{const q=new URLSearchParams(location.hash.slice(1));if(q.get('example')==='1'){for(const id of ['kind','t','n1','n2','r','modelprior'])if(q.has(id))$(id).value=q.get(id);$('kind').dispatchEvent(new Event('change'));}}
 </script></body></html>
