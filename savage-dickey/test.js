@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'), S=require('./core.js');
+const near=(a,b,t=1e-10)=>assert.ok(Math.abs(a-b)<t, a+' != '+b);
+const n=(mu,scale)=>({family:'normal',mu,scale});
+near(S.bayes(S.logpdf(0,n(0,1)),S.logpdf(0,n(0,.5))).log01,Math.log(2));
+near(S.logpdf(0,{family:'cauchy',mu:0,scale:1}),-Math.log(Math.PI));
+near(S.logpdf(.7,{family:'student',mu:0,scale:1,df:1}),S.logpdf(.7,{family:'cauchy',mu:0,scale:1}));
+near(S.logpdf(0,{family:'student',mu:0,scale:1,df:5}),-0.9686195890547249);
+const prior=n(.2,1.2), b=.7,se=.4,v=1/(1/prior.scale**2+1/se**2),post=n(v*(prior.mu/prior.scale**2+b/se**2),Math.sqrt(v)),nullv=.1;
+for(const m of [.25,.5,1,2,4])near(S.normalSensitivity(prior,post,nullv,m),S.logpdf(b,n(prior.mu,Math.hypot(se,prior.scale*m)))-S.logpdf(b,n(nullv,se)));
+assert.throws(()=>S.normalSensitivity(n(0,1),n(0,2),0,1));
+const a=Array.from({length:5000},(_,i)=>Math.sin(i*12.9898)*.5);
+const st=S.stats(a);assert.ok(st.h>0);
+near(S.reweight(a,prior,1).logMean,0);near(S.reweight(a,prior,1).ess,a.length,1e-7);
+near(S.kde(0,[-1,1],.5),S.logpdf(0,n(1,.5)));
+assert.deepEqual(S.parseSamples('x,y\n1,2\n3,4',2),[2,4]);
+assert.deepEqual(S.parseSamples('1 2 3'),[1,2,3]);assert.throws(()=>S.parseSamples('x\n1\nNA'));assert.throws(()=>S.stats(Array(20).fill(5)));
+assert.throws(()=>S.validate(n(0,0)));
+console.log('PASS: density ratio, Student/Cauchy, exact normal sensitivity (5 scales), KDE, reweighting, parsing, invalid inputs.');
+// Fixed-seed simulation: compare MCMC reweighting to exact Gaussian marginal ratio.
+let seed=918273;const u=()=>{seed=(1664525*seed+1013904223)>>>0;return (seed+.5)/4294967296};
+const draws=Array.from({length:50000},()=>post.mu+post.scale*Math.sqrt(-2*Math.log(u()))*Math.cos(2*Math.PI*u()));
+const original=S.normalSensitivity(prior,post,nullv,1);
+for(const m of [.5,1,2])near(original+S.reweight(draws,prior,m).logMean,S.normalSensitivity(prior,post,nullv,m),.025);
+near(S.kde(nullv,draws,S.stats(draws).h),S.logpdf(nullv,post),.07);
+console.log('PASS: MCMC importance reweighting versus exact marginal ratio (3 scales), KDE versus known posterior.');
